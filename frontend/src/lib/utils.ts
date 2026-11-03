@@ -3,29 +3,32 @@ export function cn(...classes: (string | false | undefined)[]) {
 }
 
 export function applyQrSettings(instance: any, data: string, s: any) {
+  const gradient = s.gradient
+    ? {
+        type: s.gradientType || "linear",
+        rotation: ((Number(s.gradientAngle) || 0) * Math.PI) / 180,
+        colorStops: [
+          { offset: 0, color: s.dotsColor },
+          { offset: 1, color: s.gradientColor2 },
+        ],
+      }
+    : undefined;
+  const cornerGradient = s.gradientCorners === false ? undefined : gradient;
   instance.update({
     data: data || " ",
     dotsOptions: {
       type: s.dotsType,
-      color: s.gradient ? undefined : s.dotsColor,
-      gradient: s.gradient
-        ? {
-            type: "linear",
-            colorStops: [
-              { offset: 0, color: s.dotsColor },
-              { offset: 1, color: s.gradientColor2 },
-            ],
-          }
-        : undefined,
+      color: gradient ? undefined : s.dotsColor,
+      gradient,
     },
     backgroundOptions: { color: s.backgroundColor },
-    cornersSquareOptions: { type: s.cornersType, color: s.dotsColor },
-    cornersDotOptions: { type: s.cornersType === "dot" ? "dot" : "square", color: s.dotsColor },
-    imageOptions: { imageSize: 0.22, margin: 6 },
+    cornersSquareOptions: { type: s.cornersType, color: s.dotsColor, gradient: cornerGradient },
+    cornersDotOptions: { type: s.cornersType === "dot" ? "dot" : "square", color: s.dotsColor, gradient: cornerGradient },
+    imageOptions: { imageSize: 0.3, margin: 6 },
+    qrOptions: { errorCorrectionLevel: "H" },
+    // brand logo in the center unless a custom one is set; H level keeps it scannable
+    image: s.logo || "/qr-logo.svg",
   });
-  // image
-  if (s.logo) instance.update({ image: s.logo });
-  else instance.update({ image: undefined });
 }
 
 export function formatApiError(err: any, fallback: string) {

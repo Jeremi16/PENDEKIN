@@ -11,6 +11,16 @@ export const DEFAULT_SETTINGS = {
   cornersType: "extra-rounded" as string,
   gradient: false,
   gradientColor2: "#0ea5e9",
+  gradientType: "linear" as string,
+  gradientAngle: 45,
+  gradientCorners: true,
 };
+export const GRADIENT_TYPES = ["linear", "radial"] as const;
+export const GRADIENT_ANGLES = [
+  { value: "0", label: "Horizontal →" },
+  { value: "90", label: "Vertical ↓" },
+  { value: "45", label: "Diagonal ↘" },
+  { value: "135", label: "Diagonal ↙" },
+];
 export const RECENT_STORAGE_KEY = "pendekin_recent";
 export const MAX_RECENT = 10;

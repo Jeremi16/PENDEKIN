@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { BarChart3, Check, Copy, CornerDownRight, ExternalLink, Link2, LogIn, QrCode, History, Settings as SettingsIcon, X } from "lucide-react";
 import { apiGet, apiPost, loginRedirect, type Account } from "./lib/api";
-import { APP_BASE_URL, CORNER_STYLES, DEFAULT_SETTINGS, QR_STYLES } from "./lib/constants";
+import { APP_BASE_URL, CORNER_STYLES, DEFAULT_SETTINGS, GRADIENT_ANGLES, GRADIENT_TYPES, QR_STYLES } from "./lib/constants";
 import { cn, formatApiError, loadRecent, plausibleUrl, saveRecent } from "./lib/utils";
 import useQrCode from "./hooks/useQrCode";
 import ColorPicker from "./components/ColorPicker";
@@ -336,7 +336,7 @@ export default function App() {
             {panel === "qr" && (
               <div className="mt-3 flex flex-col gap-4 border-t border-neutral-800 px-1 pt-4 sm:flex-row sm:gap-5">
                 <div className="flex shrink-0 flex-col items-center gap-1.5 sm:w-32">
-                  <div ref={qrPreview.qrRef} className="w-28 overflow-hidden rounded-2xl border border-neutral-800 [&>canvas]:h-auto [&>canvas]:w-full [&>svg]:h-auto [&>svg]:w-full" />
+                  <div ref={qrPreview.qrRef} className="w-28 overflow-hidden rounded-lg border border-neutral-800 [&>canvas]:h-auto [&>canvas]:w-full [&>svg]:h-auto [&>svg]:w-full" />
                   <p className="text-[10px] font-semibold uppercase tracking-[0.15em] text-neutral-600">Live preview</p>
                 </div>
                 <div className="grid flex-1 gap-3 sm:grid-cols-2">
@@ -358,6 +358,30 @@ export default function App() {
                       </div>
                     )}
                   </div>
+                  {settings.gradient && (
+                    <>
+                      <div className="space-y-1.5">
+                        <p className={label}>Gradient type</p>
+                        <Select value={settings.gradientType} onChange={(v) => setSettings((s) => ({ ...s, gradientType: v }))} options={[...GRADIENT_TYPES]} />
+                      </div>
+                      {settings.gradientType === "linear" && (
+                        <div className="space-y-1.5">
+                          <p className={label}>Direction</p>
+                          <Select value={String(settings.gradientAngle)} onChange={(v) => setSettings((s) => ({ ...s, gradientAngle: Number(v) }))} options={GRADIENT_ANGLES} />
+                        </div>
+                      )}
+                      <div className="flex items-center gap-3 sm:col-span-2">
+                        <Checkbox label="Apply to corners" checked={settings.gradientCorners} onChange={(v) => setSettings((s) => ({ ...s, gradientCorners: v }))} />
+                        <button
+                          type="button"
+                          onClick={() => setSettings((s) => ({ ...s, dotsColor: s.gradientColor2, gradientColor2: s.dotsColor }))}
+                          className="ml-auto rounded-full border border-neutral-800 px-3 py-1.5 text-xs text-neutral-400 transition hover:border-neutral-600 hover:text-white"
+                        >
+                          Swap colors
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             )}
@@ -379,7 +403,7 @@ export default function App() {
           {/* Result */}
           {shortUrl && (
             <div className="mt-4 flex flex-col gap-4 rounded-3xl border border-neutral-800 bg-neutral-900/40 p-4 sm:flex-row sm:items-center">
-              <div ref={qr.qrRef} className="mx-auto w-36 shrink-0 overflow-hidden rounded-2xl [&>canvas]:h-auto [&>canvas]:w-full [&>svg]:h-auto [&>svg]:w-full" />
+              <div ref={qr.qrRef} className="mx-auto w-36 shrink-0 overflow-hidden rounded-lg [&>canvas]:h-auto [&>canvas]:w-full [&>svg]:h-auto [&>svg]:w-full" />
               <div className="min-w-0 flex-1 space-y-3">
                 <p className={label}>Your short link</p>
                 <a href={shortUrl} target="_blank" rel="noreferrer" className="block truncate text-lg font-medium text-white hover:underline">

@@ -11,6 +11,7 @@ export default function useQrCode() {
     qrCode.current = new QRCodeStyling({
       width: QR_DEFAULT_SIZE,
       height: QR_DEFAULT_SIZE,
+      margin: 64,
       type: "svg",
       dotsOptions: { color: DEFAULT_SETTINGS.dotsColor, type: DEFAULT_SETTINGS.dotsType as any },
       backgroundOptions: { color: DEFAULT_SETTINGS.backgroundColor },
