@@ -23,8 +23,10 @@ var (
 		"shorten": true, "static": true, "assets": true, "www": true,
 		"login": true, "register": true, "public": true,
 	}
-	dotsTypes    = map[string]bool{"square": true, "dots": true, "rounded": true, "classy": true, "extra-rounded": true}
-	cornersTypes = map[string]bool{"square": true, "dot": true, "extra-rounded": true}
+	dotsTypes      = map[string]bool{"square": true, "dots": true, "rounded": true, "classy": true, "extra-rounded": true}
+	cornersTypes   = map[string]bool{"square": true, "dot": true, "extra-rounded": true}
+	gradientTypes  = map[string]bool{"linear": true, "radial": true}
+	gradientAngles = map[float64]bool{0: true, 45: true, 90: true, 135: true}
 )
 
 const DefaultPageSize = 20
@@ -128,6 +130,15 @@ func NormalizeQrConfig(input map[string]interface{}) map[string]interface{} {
 	}
 	if v, ok := input["gradient"].(bool); ok {
 		safe["gradient"] = v
+	}
+	if v, ok := input["gradientType"].(string); ok && gradientTypes[v] {
+		safe["gradientType"] = v
+	}
+	if v, ok := input["gradientAngle"].(float64); ok && gradientAngles[v] {
+		safe["gradientAngle"] = v
+	}
+	if v, ok := input["gradientCorners"].(bool); ok {
+		safe["gradientCorners"] = v
 	}
 	return safe
 }

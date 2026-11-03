@@ -122,4 +122,13 @@ func TestNormalizeQrConfig(t *testing.T) {
 	if _, ok := got["cornersType"]; ok {
 		t.Error("invalid corners type kept")
 	}
+
+	g := NormalizeQrConfig(map[string]interface{}{"gradientType": "radial", "gradientAngle": float64(90), "gradientCorners": false})
+	if g["gradientType"] != "radial" || g["gradientAngle"] != float64(90) || g["gradientCorners"] != false {
+		t.Errorf("valid gradient options dropped: %v", g)
+	}
+	bad := NormalizeQrConfig(map[string]interface{}{"gradientType": "conic", "gradientAngle": float64(33), "gradientCorners": "yes"})
+	if len(bad) != 0 {
+		t.Errorf("invalid gradient options kept: %v", bad)
+	}
 }
