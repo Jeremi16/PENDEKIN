@@ -111,6 +111,7 @@ func EnsureSchema(pool *pgxpool.Pool) error {
 		`CREATE INDEX IF NOT EXISTS nodryx_tokens_account_idx ON nodryx_tokens(account_id)`,
 		// Click limit, tags and custom social preview (OG) per link.
 		`ALTER TABLE links ADD COLUMN IF NOT EXISTS max_clicks INTEGER`,
+		`ALTER TABLE links ADD COLUMN IF NOT EXISTS confirm_redirect BOOLEAN NOT NULL DEFAULT FALSE`,
 		`ALTER TABLE links ADD COLUMN IF NOT EXISTS tags TEXT[] NOT NULL DEFAULT '{}'`,
 		`ALTER TABLE links ADD COLUMN IF NOT EXISTS og_title TEXT`,
 		`ALTER TABLE links ADD COLUMN IF NOT EXISTS og_description TEXT`,

@@ -93,13 +93,14 @@ func (h *Handler) LinkStats(w http.ResponseWriter, r *http.Request) {
 }
 
 type createReq struct {
-	URL        string                 `json:"url"`
-	Title      string                 `json:"title"`
-	CustomSlug string                 `json:"customSlug"`
-	ExpiresAt  string                 `json:"expiresAt"`
-	QrConfig   map[string]interface{} `json:"qrConfig"`
-	MaxClicks  *int                   `json:"maxClicks"`
-	Tags       []string               `json:"tags"`
+	URL             string                 `json:"url"`
+	Title           string                 `json:"title"`
+	CustomSlug      string                 `json:"customSlug"`
+	ExpiresAt       string                 `json:"expiresAt"`
+	QrConfig        map[string]interface{} `json:"qrConfig"`
+	MaxClicks       *int                   `json:"maxClicks"`
+	Tags            []string               `json:"tags"`
+	ConfirmRedirect bool                   `json:"confirmRedirect"`
 }
 
 // isUnsafe checks the destination against Safe Browsing. Lookup failures fail
@@ -214,7 +215,7 @@ func (h *Handler) CreateLink(w http.ResponseWriter, r *http.Request) {
 		customSlugPtr = &slug
 	}
 
-	lnk, err := CreateLink(r.Context(), h.Pool, title, normalized, baseURL+"/"+shortCode, shortCode, customSlugPtr, expiresAt, qr, h.creatorHash(r), ownerID, CreateExtras{MaxClicks: maxClicks, Tags: tags})
+	lnk, err := CreateLink(r.Context(), h.Pool, title, normalized, baseURL+"/"+shortCode, shortCode, customSlugPtr, expiresAt, qr, h.creatorHash(r), ownerID, CreateExtras{MaxClicks: maxClicks, Tags: tags, ConfirmRedirect: req.ConfirmRedirect})
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -271,7 +272,9 @@ func (h *Handler) recordClick(r *http.Request, l *Link) {
 
 // Redirect sends visitors to the destination. It also serves the preview page
 // ("/{code}+" or "?preview"), custom OG tags to social crawlers, and the unlock
-// form for password-protected links.
+// form for password-protected links. Links with ConfirmRedirect show the
+// destination first; its Continue link ("?go") performs the real redirect, so
+// only confirmed visits count as clicks.
 func (h *Handler) Redirect(w http.ResponseWriter, r *http.Request) {
 	code := chi.URLParam(r, "code")
 	preview := r.URL.Query().Has("preview")
@@ -287,7 +290,7 @@ func (h *Handler) Redirect(w http.ResponseWriter, r *http.Request) {
 		if l.HasPassword {
 			dest = "" // don't leak a protected destination
 		}
-		renderPage(w, http.StatusOK, page{Title: "Link preview", Message: "This short link leads to:", Dest: dest, Continue: "/" + l.ShortCode})
+		renderPage(w, http.StatusOK, page{Title: "Link preview", Message: "This short link leads to:", Dest: dest, Continue: "/" + l.ShortCode + "?go"})
 		return
 	}
 	if l.hasOG() && IsSocialCrawler(r.UserAgent()) {
@@ -296,6 +299,10 @@ func (h *Handler) Redirect(w http.ResponseWriter, r *http.Request) {
 	}
 	if l.HasPassword {
 		renderPage(w, http.StatusOK, page{Title: "Protected link", Message: "Enter the password to continue.", Form: true})
+		return
+	}
+	if l.ConfirmRedirect && !r.URL.Query().Has("go") {
+		renderPage(w, http.StatusOK, page{Title: "Before you continue", Message: "This short link will take you to:", Dest: l.Original, Continue: "/" + l.ShortCode + "?go"})
 		return
 	}
 	h.recordClick(r, l)

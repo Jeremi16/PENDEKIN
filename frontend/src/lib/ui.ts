@@ -26,6 +26,7 @@ export type DashLink = {
   updatedAt: string | null;
   hasPassword: boolean;
   maxClicks: number | null;
+  confirmRedirect: boolean;
   tags: string[];
   ogTitle: string | null;
   ogDescription: string | null;

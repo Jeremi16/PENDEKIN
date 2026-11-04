@@ -45,6 +45,7 @@ export default function App() {
   const [customSlug, setCustomSlug] = useState("");
   const [expiresAt, setExpiresAt] = useState("");
   const [maxClicks, setMaxClicks] = useState("");
+  const [confirmRedirect, setConfirmRedirect] = useState(false);
   const [tags, setTags] = useState("");
   const [utm, setUtm] = useState({ source: "", medium: "", campaign: "" });
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
@@ -152,6 +153,7 @@ export default function App() {
         expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null,
         qrConfig: settings,
         maxClicks: maxClicks ? Number(maxClicks) : null,
+        confirmRedirect,
         tags: parseTags(tags),
       });
       setShortUrl(data.shortURL);
@@ -162,6 +164,7 @@ export default function App() {
       setCustomSlug("");
       setExpiresAt("");
       setMaxClicks("");
+      setConfirmRedirect(false);
       setTags("");
       setUtm({ source: "", medium: "", campaign: "" });
       setPanel("none");
@@ -318,6 +321,9 @@ export default function App() {
                 <div className="space-y-1.5">
                   <p className={label}>Tags</p>
                   <input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="promo, instagram" className={field} />
+                </div>
+                <div className="sm:col-span-2">
+                  <Checkbox label="Show the original link before redirecting" checked={confirmRedirect} onChange={setConfirmRedirect} />
                 </div>
                 <div className="space-y-1.5 sm:col-span-2">
                   <p className={label}>UTM parameters</p>

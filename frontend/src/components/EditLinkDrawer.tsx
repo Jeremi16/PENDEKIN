@@ -20,6 +20,7 @@ export default function EditLinkDrawer({ link, onClose, onSaved }: Props) {
   // Password: "keep" leaves it unchanged; "set" uses newPassword; "remove" clears it.
   const [pwMode, setPwMode] = useState<"keep" | "set" | "remove">(link.hasPassword ? "keep" : "remove");
   const [newPassword, setNewPassword] = useState("");
+  const [confirmRedirect, setConfirmRedirect] = useState(link.confirmRedirect);
   const [maxClicks, setMaxClicks] = useState(link.maxClicks ? String(link.maxClicks) : "");
   const [tags, setTags] = useState(link.tags.join(", "));
   const [ogTitle, setOgTitle] = useState(link.ogTitle ?? "");
@@ -41,6 +42,7 @@ export default function EditLinkDrawer({ link, onClose, onSaved }: Props) {
       url,
       title,
       isActive,
+      confirmRedirect,
       expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null,
       qrConfig: qr,
       maxClicks: maxClicks ? Number(maxClicks) : null,
@@ -97,6 +99,14 @@ export default function EditLinkDrawer({ link, onClose, onSaved }: Props) {
             <span className="block text-xs text-neutral-500">Inactive links show a "turned off" page.</span>
           </span>
           <Toggle checked={isActive} onChange={setIsActive} label="Active" />
+        </label>
+
+        <label className="flex cursor-pointer items-center justify-between rounded-2xl border border-neutral-800 px-4 py-3">
+          <span>
+            <span className="block text-sm text-white">Show original link first</span>
+            <span className="block text-xs text-neutral-500">Visitors see the destination and confirm before continuing.</span>
+          </span>
+          <Toggle checked={confirmRedirect} onChange={setConfirmRedirect} label="Show original link first" />
         </label>
 
         <div className="space-y-1.5">

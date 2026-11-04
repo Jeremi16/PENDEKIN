@@ -12,38 +12,39 @@ import (
 )
 
 type Link struct {
-	ID            int64                  `json:"id"`
-	Title         *string                `json:"title"`
-	Original      string                 `json:"original"`
-	Short         string                 `json:"short"`
-	ShortCode     string                 `json:"shortCode"`
-	CustomSlug    *string                `json:"customSlug"`
-	IsActive      bool                   `json:"isActive"`
-	ExpiresAt     *time.Time             `json:"expiresAt"`
-	ClickCount    int                    `json:"clickCount"`
-	LastClickedAt *time.Time             `json:"lastClickedAt"`
-	QrConfig      map[string]interface{} `json:"qrConfig"`
-	CreatedAt     time.Time              `json:"createdAt"`
-	UpdatedAt     *time.Time             `json:"updatedAt"`
-	HasPassword   bool                   `json:"hasPassword"`
-	MaxClicks     *int                   `json:"maxClicks"`
-	Tags          []string               `json:"tags"`
-	OgTitle       *string                `json:"ogTitle"`
-	OgDescription *string                `json:"ogDescription"`
-	OgImage       *string                `json:"ogImage"`
-	Timestamp     string                 `json:"timestamp"`
+	ID              int64                  `json:"id"`
+	Title           *string                `json:"title"`
+	Original        string                 `json:"original"`
+	Short           string                 `json:"short"`
+	ShortCode       string                 `json:"shortCode"`
+	CustomSlug      *string                `json:"customSlug"`
+	IsActive        bool                   `json:"isActive"`
+	ExpiresAt       *time.Time             `json:"expiresAt"`
+	ClickCount      int                    `json:"clickCount"`
+	LastClickedAt   *time.Time             `json:"lastClickedAt"`
+	QrConfig        map[string]interface{} `json:"qrConfig"`
+	CreatedAt       time.Time              `json:"createdAt"`
+	UpdatedAt       *time.Time             `json:"updatedAt"`
+	HasPassword     bool                   `json:"hasPassword"`
+	MaxClicks       *int                   `json:"maxClicks"`
+	Tags            []string               `json:"tags"`
+	OgTitle         *string                `json:"ogTitle"`
+	OgDescription   *string                `json:"ogDescription"`
+	OgImage         *string                `json:"ogImage"`
+	ConfirmRedirect bool                   `json:"confirmRedirect"`
+	Timestamp       string                 `json:"timestamp"`
 
 	passwordHash string
 }
 
-const linkColumns = `id, title, original_url, short_url, short_code, custom_slug, is_active, expires_at, click_count, last_clicked_at, qr_config, created_at, password_hash, updated_at, max_clicks, tags, og_title, og_description, og_image`
+const linkColumns = `id, title, original_url, short_url, short_code, custom_slug, is_active, expires_at, click_count, last_clicked_at, qr_config, created_at, password_hash, updated_at, max_clicks, tags, og_title, og_description, og_image, confirm_redirect`
 
 func scanLink(row pgx.Row) (*Link, error) {
 	var l Link
 	var sc *string
 	var qr []byte
 	var pw *string
-	if err := row.Scan(&l.ID, &l.Title, &l.Original, &l.Short, &sc, &l.CustomSlug, &l.IsActive, &l.ExpiresAt, &l.ClickCount, &l.LastClickedAt, &qr, &l.CreatedAt, &pw, &l.UpdatedAt, &l.MaxClicks, &l.Tags, &l.OgTitle, &l.OgDescription, &l.OgImage); err != nil {
+	if err := row.Scan(&l.ID, &l.Title, &l.Original, &l.Short, &sc, &l.CustomSlug, &l.IsActive, &l.ExpiresAt, &l.ClickCount, &l.LastClickedAt, &qr, &l.CreatedAt, &pw, &l.UpdatedAt, &l.MaxClicks, &l.Tags, &l.OgTitle, &l.OgDescription, &l.OgImage, &l.ConfirmRedirect); err != nil {
 		return nil, err
 	}
 	if pw != nil && *pw != "" {
@@ -97,8 +98,9 @@ func (s Scope) clause(n int) (string, interface{}) {
 
 // CreateExtras holds the optional per-link settings beyond the core fields.
 type CreateExtras struct {
-	MaxClicks *int
-	Tags      []string
+	MaxClicks       *int
+	Tags            []string
+	ConfirmRedirect bool
 }
 
 func CreateLink(ctx context.Context, pool *pgxpool.Pool, title *string, originalURL, shortURL, shortCode string, customSlug *string, expiresAt *time.Time, qrConfig map[string]interface{}, ipHash string, ownerID *int64, ex CreateExtras) (*Link, error) {
@@ -115,9 +117,9 @@ func CreateLink(ctx context.Context, pool *pgxpool.Pool, title *string, original
 		ex.Tags = []string{}
 	}
 	return scanLink(pool.QueryRow(ctx,
-		`INSERT INTO links (title, original_url, short_url, short_code, custom_slug, expires_at, qr_config, creator_ip_hash, owner_id, max_clicks, tags)
-		 VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11) RETURNING `+linkColumns,
-		title, originalURL, shortURL, sc, cs, expiresAt, string(qc), ipHash, ownerID, ex.MaxClicks, ex.Tags,
+		`INSERT INTO links (title, original_url, short_url, short_code, custom_slug, expires_at, qr_config, creator_ip_hash, owner_id, max_clicks, tags, confirm_redirect)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11,$12) RETURNING `+linkColumns,
+		title, originalURL, shortURL, sc, cs, expiresAt, string(qc), ipHash, ownerID, ex.MaxClicks, ex.Tags, ex.ConfirmRedirect,
 	))
 }
 

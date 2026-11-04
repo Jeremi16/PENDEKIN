@@ -170,6 +170,13 @@ func (h *Handler) PatchLink(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			set("is_active", b)
+		case "confirmRedirect":
+			var b bool
+			if json.Unmarshal(raw, &b) != nil {
+				bad("confirmRedirect must be a boolean")
+				return
+			}
+			set("confirm_redirect", b)
 		case "expiresAt":
 			var s string
 			if !isNull(raw) && json.Unmarshal(raw, &s) != nil {
