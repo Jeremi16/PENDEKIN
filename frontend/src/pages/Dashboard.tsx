@@ -1,3 +1,4 @@
+import { LinkRowsSkeleton } from "../components/Skeleton";
 import { useCallback, useEffect, useState } from "react";
 import { BarChart3, Check, Eye, Layers, Tag, ChevronLeft, Clock, History, MousePointerClick, ChevronRight, Copy, Download, ExternalLink, Inbox, Lock, Pencil, Search, Trash2, X } from "lucide-react";
 import { apiDelete, apiGet, apiPatch, apiPost } from "../lib/api";
@@ -19,6 +20,7 @@ const PAGE_SIZE = 20;
 export default function Dashboard({ onToast }: { onToast: (t: { type: "success" | "error"; text: string }) => void }) {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [links, setLinks] = useState<DashLink[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState(""); // debounced search
@@ -52,12 +54,14 @@ export default function Dashboard({ onToast }: { onToast: (t: { type: "success" 
   }, []);
 
   const loadLinks = useCallback(async () => {
+    setLoadFailed(false);
     try {
       const d = await apiGet<{ links: DashLink[]; total: number }>("/dashboard/links", { search: query, status, tag, sort, page, limit: PAGE_SIZE });
       setLinks(d.links);
       setTotal(d.total);
       setSelected(new Set());
     } catch (err) {
+      setLoadFailed(true);
       onToast({ type: "error", text: formatApiError(err, "Failed to load links") });
     }
   }, [query, status, tag, sort, page, onToast]);
@@ -253,8 +257,14 @@ export default function Dashboard({ onToast }: { onToast: (t: { type: "success" 
           <span className={`${label} text-right`}>Actions</span>
         </div>
 
-        {links === null ? (
-          <p className="px-4 py-12 text-center text-sm text-neutral-500">Loading…</p>
+        {links === null && loadFailed ? (
+          <div role="alert" className="px-4 py-14 text-center">
+            <p className="text-sm text-neutral-300">Couldn't load your links.</p>
+            <p className="mt-1 text-xs text-neutral-500">Check your connection and try again.</p>
+            <button onClick={loadLinks} className={`${btnGhost} mt-4`}>Try again</button>
+          </div>
+        ) : links === null ? (
+          <LinkRowsSkeleton />
         ) : links.length === 0 ? (
           <div className="px-4 py-14 text-center">
             <p className="text-sm text-neutral-300">{query || tag || status !== "all" ? "No links match these filters." : "No links yet."}</p>

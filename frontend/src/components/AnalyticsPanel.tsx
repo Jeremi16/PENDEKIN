@@ -1,3 +1,4 @@
+import { AnalyticsSkeleton } from "./Skeleton";
 import { useEffect, useState } from "react";
 import Sheet from "./Sheet";
 import BarChart from "./BarChart";
@@ -60,7 +61,7 @@ export default function AnalyticsPanel({ link, onClose }: { link: DashLink; onCl
         {error && <p className="rounded-2xl border border-red-900/60 bg-red-950/40 px-4 py-2.5 text-sm text-red-300">{error}</p>}
 
         {!data ? (
-          <p className="py-10 text-center text-sm text-neutral-500">Loading…</p>
+          error ? null : <AnalyticsSkeleton />
         ) : (
           <>
             <div className="grid grid-cols-2 gap-3">

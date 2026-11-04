@@ -9,6 +9,7 @@ import Select from "./components/Select";
 import Checkbox from "./components/Checkbox";
 import ExpiryPicker from "./components/ExpiryPicker";
 import AccountMenu from "./components/AccountMenu";
+import { DashboardSkeleton, SettingsSkeleton, Skeleton } from "./components/Skeleton";
 import Dashboard from "./pages/Dashboard";
 import Settings from "./pages/Settings";
 import { btnPrimary, field, label, parseTags, withUtm } from "./lib/ui";
@@ -206,7 +207,9 @@ export default function App() {
       <header className="flex items-center justify-between px-5 py-4 sm:px-8">
         <a href="#/" className="font-mono text-sm font-bold tracking-[0.35em] text-white">PENDEKIN</a>
         <div className="flex items-center gap-2">
-          {account ? (
+          {!authChecked ? (
+            <Skeleton className="h-8 w-24" />
+          ) : account ? (
             <AccountMenu account={account} onDashboard={() => go("dashboard")} onSettings={() => go("settings")} onLogout={handleLogout} />
           ) : (
             <>
@@ -230,7 +233,7 @@ export default function App() {
       {route !== "home" ? (
         <main className="flex-1 pt-2">
           {!authChecked ? (
-            <p className="py-20 text-center text-sm text-neutral-500">Loading…</p>
+            route === "dashboard" ? <DashboardSkeleton /> : <SettingsSkeleton />
           ) : !account ? (
             <div className="mx-auto max-w-sm px-4 py-20 text-center">
               <p className={label}>Members only</p>
