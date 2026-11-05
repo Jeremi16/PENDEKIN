@@ -16,6 +16,7 @@ type page struct {
 	Error    string
 	Dest     string // preview: destination URL ("" when hidden)
 	Continue string // preview: path that performs the real redirect
+	Token    string // review after a password: Continue POSTs this instead of following the path
 }
 
 var pageTmpl = template.Must(template.New("page").Parse(`<!doctype html>
@@ -48,7 +49,8 @@ button:hover,a.b:hover{background:#e5e5e5}
 <input id="pw" name="password" type="password" required autofocus maxlength="128">
 {{if .Error}}<p class="e">{{.Error}}</p>{{end}}
 <button type="submit">Continue →</button>
-</form>{{else if .Continue}}<p class="d">{{if .Dest}}{{.Dest}}{{else}}A password-protected destination{{end}}</p>
+</form>{{else if .Token}}<p class="d">{{.Dest}}</p>
+<form method="post" autocomplete="off"><input type="hidden" name="token" value="{{.Token}}"><button type="submit">Continue →</button></form>{{else if .Continue}}<p class="d">{{if .Dest}}{{.Dest}}{{else}}A password-protected destination{{end}}</p>
 <a class="b" href="{{.Continue}}" rel="noreferrer">Continue →</a>{{else}}<a class="b" href="/">Create your own short link</a>{{end}}
 </main></body></html>`))
 

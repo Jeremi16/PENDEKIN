@@ -1,8 +1,12 @@
 package link
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"strconv"
@@ -315,13 +319,79 @@ func (h *Handler) Unlock(w http.ResponseWriter, r *http.Request) {
 	if l == nil {
 		return
 	}
-	if l.HasPassword && !auth.VerifyPassword(r.PostFormValue("password"), l.passwordHash) {
+	now := time.Now()
+	switch decideUnlock(l, r.PostFormValue("password"), r.PostFormValue("token"), now) {
+	case unlockDenied:
 		renderPage(w, http.StatusUnauthorized, page{Title: "Protected link", Message: "Enter the password to continue.", Form: true, Error: "Incorrect password"})
-		return
+	case unlockExpired:
+		renderPage(w, http.StatusUnauthorized, page{Title: "Protected link", Message: "Enter the password to continue.", Form: true, Error: "This page expired. Enter the password again."})
+	case unlockReview:
+		p := page{Title: "Before you continue", Message: "This short link will take you to:", Dest: l.Original, Continue: "/" + l.ShortCode + "?go"}
+		if l.HasPassword {
+			p.Token = newUnlockToken(l, now)
+		}
+		renderPage(w, http.StatusOK, p)
+	default:
+		// 303 so the browser follows with GET and doesn't resubmit the form.
+		h.recordClick(r, l)
+		http.Redirect(w, r, l.Original, http.StatusSeeOther)
 	}
-	// 303 so the browser follows with GET and doesn't resubmit the form.
-	h.recordClick(r, l)
-	http.Redirect(w, r, l.Original, http.StatusSeeOther)
+}
+
+type unlockResult int
+
+const (
+	unlockRedirect unlockResult = iota
+	unlockReview
+	unlockDenied
+	unlockExpired
+)
+
+// decideUnlock picks the next step for a POST to /{code}. A token proves the
+// password was already entered, so it means the visitor confirmed on the review
+// page; a password alone still has to pass through review on ConfirmRedirect links.
+func decideUnlock(l *Link, password, token string, now time.Time) unlockResult {
+	if l.HasPassword && token != "" {
+		if validUnlockToken(l, token, now) {
+			return unlockRedirect
+		}
+		return unlockExpired
+	}
+	if l.HasPassword && !auth.VerifyPassword(password, l.passwordHash) {
+		return unlockDenied
+	}
+	if l.ConfirmRedirect {
+		return unlockReview
+	}
+	return unlockRedirect
+}
+
+// unlockTokenTTL is how long the review page stays usable after the password.
+const unlockTokenTTL = 10 * time.Minute
+
+// newUnlockToken signs the link ID and expiry with the password hash, so changing
+// the password invalidates outstanding tokens without any stored state.
+func newUnlockToken(l *Link, now time.Time) string {
+	exp := strconv.FormatInt(now.Add(unlockTokenTTL).Unix(), 10)
+	return exp + "." + signUnlock(l, exp)
+}
+
+func validUnlockToken(l *Link, token string, now time.Time) bool {
+	exp, sig, ok := strings.Cut(token, ".")
+	if !ok {
+		return false
+	}
+	unix, err := strconv.ParseInt(exp, 10, 64)
+	if err != nil || now.Unix() > unix {
+		return false
+	}
+	return hmac.Equal([]byte(sig), []byte(signUnlock(l, exp)))
+}
+
+func signUnlock(l *Link, exp string) string {
+	m := hmac.New(sha256.New, []byte(l.passwordHash))
+	fmt.Fprintf(m, "%v|%s", l.ID, exp)
+	return hex.EncodeToString(m.Sum(nil))
 }
 
 func writeJSON(w http.ResponseWriter, code int, v interface{}) {
