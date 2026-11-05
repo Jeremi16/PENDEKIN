@@ -19,6 +19,7 @@ type page struct {
 	Dest     string // preview: destination URL ("" when hidden)
 	Continue string // preview: path that performs the real redirect
 	Token    string // review after a password: Continue POSTs this instead of following the path
+	Checks   []check
 }
 
 var pageTmpl = template.Must(template.New("page").Parse(`<!doctype html>
@@ -60,9 +61,10 @@ button:hover .ar,a.b:hover .ar{transform:translateX(5px)}
 .di{min-width:0;flex:1}
 .host{margin:0;font-size:18px;font-weight:500;color:#fff;word-break:break-all}
 .url{margin:3px 0 0;font:12px/1.45 var(--mono);color:#737373;word-break:break-all;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.chip{display:inline-flex;align-items:center;gap:7px;margin-top:12px;font:12px var(--mono);color:#a3a3a3}
-.chip i{width:7px;height:7px;border-radius:50%;background:var(--ac);box-shadow:0 0 8px var(--ac)}
-.chip.w{color:#fbbf24}.chip.w i{background:#fbbf24;box-shadow:0 0 8px #fbbf24}
+.checks{list-style:none;margin:16px 0 0;padding:0 17px;display:grid;gap:9px;font-size:13px;color:#a3a3a3}
+.checks li{display:flex;align-items:flex-start;gap:10px}
+.ic{flex:none;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid #404040;color:#a3a3a3;font-size:10px;font-weight:600;line-height:1}
+.checks .w{color:#fff;font-weight:500}.checks .w .ic{background:#fff;border-color:#fff;color:#000;font-weight:700}
 .e{margin:12px 0 0;border:1px solid rgba(127,29,29,.6);background:rgba(69,10,10,.4);color:#fca5a5;border-radius:16px;padding:10px 14px;font-size:14px}
 .ln{stroke:#fff;stroke-width:3}.ln.dim{stroke:#3a3a3a}.thick{stroke-width:5;stroke-linecap:round}
 .ac{stroke:var(--ac)}.ac-f{fill:var(--ac)}.sf{fill:#111}
@@ -90,7 +92,7 @@ button:hover .ar,a.b:hover .ar{transform:translateX(5px)}
 <h1>{{.TitleStart}} <em>{{.TitleEnd}}</em></h1>
 <p class="m">{{.Message}}</p>
 {{define "dest"}}{{if .Dest}}<div class="dest"><div class="av" aria-hidden="true">{{.DestInitial}}</div><div class="di"><p class="host">{{.DestHost}}</p><p class="url">{{.Dest}}</p></div></div>
-{{if .DestSecure}}<span class="chip"><i></i>Encrypted connection (HTTPS)</span>{{else}}<span class="chip w"><i></i>Not encrypted (no HTTPS)</span>{{end}}{{else}}<p class="d">A password-protected destination</p>{{end}}{{end}}{{if .Form}}<form method="post" autocomplete="off">
+{{if .Checks}}<ul class="checks">{{range .Checks}}<li{{if not .OK}} class="w"{{end}}><span class="ic" aria-hidden="true">{{if .OK}}✓{{else}}!{{end}}</span>{{.Label}}</li>{{end}}</ul>{{end}}{{else}}<p class="d">A password-protected destination</p>{{end}}{{end}}{{if .Form}}<form method="post" autocomplete="off">
 <label class="k" for="pw">Password</label>
 <input id="pw" name="password" type="password" required autofocus maxlength="128">
 {{if .Error}}<p class="e">{{.Error}}</p>{{end}}
@@ -129,9 +131,40 @@ func (p page) DestInitial() string {
 	return "?"
 }
 
-// DestSecure reports whether the destination uses HTTPS.
-func (p page) DestSecure() bool {
-	return strings.HasPrefix(strings.ToLower(p.Dest), "https://")
+// check is one line of the destination checklist. Labels state only what was
+// actually verified: none of them claims the destination is safe.
+type check struct {
+	Label string
+	OK    bool
+}
+
+// destChecks inspects the address itself, without any network call.
+func destChecks(dest string, unlocked bool) []check {
+	var out []check
+	if unlocked {
+		out = append(out, check{"Password verified", true})
+	}
+	if strings.HasPrefix(strings.ToLower(dest), "https://") {
+		out = append(out, check{"Uses HTTPS", true})
+	} else {
+		out = append(out, check{"Not encrypted (no HTTPS)", false})
+	}
+	u, err := url.Parse(dest)
+	switch {
+	case err != nil:
+		out = append(out, check{"Address could not be read", false})
+	case u.User != nil:
+		out = append(out, check{"Text before @ hides the real domain", false})
+	case hasPunycode(u.Hostname()):
+		out = append(out, check{"Domain may imitate another site", false})
+	default:
+		out = append(out, check{"No disguised domain in the address", true})
+	}
+	return out
+}
+
+func hasPunycode(host string) bool {
+	return strings.HasPrefix(host, "xn--") || strings.Contains(host, ".xn--")
 }
 
 func renderPage(w http.ResponseWriter, status int, p page) {

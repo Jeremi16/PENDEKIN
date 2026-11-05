@@ -64,3 +64,29 @@ func TestReviewPageAfterPassword(t *testing.T) {
 		t.Error("must not link to ?go: that would ask for the password again")
 	}
 }
+
+func TestDestChecks(t *testing.T) {
+	labels := func(cs []check) string {
+		var out []string
+		for _, c := range cs {
+			out = append(out, c.Label)
+		}
+		return strings.Join(out, "|")
+	}
+	cases := []struct {
+		dest     string
+		unlocked bool
+		want     string
+	}{
+		{"https://example.com/", false, "Uses HTTPS|No disguised domain in the address"},
+		{"https://example.com/", true, "Password verified|Uses HTTPS|No disguised domain in the address"},
+		{"http://example.com/", false, "Not encrypted (no HTTPS)|No disguised domain in the address"},
+		{"https://google.com@evil.com/", false, "Uses HTTPS|Text before @ hides the real domain"},
+		{"https://xn--pple-43d.com/", false, "Uses HTTPS|Domain may imitate another site"},
+	}
+	for _, c := range cases {
+		if got := labels(destChecks(c.dest, c.unlocked)); got != c.want {
+			t.Errorf("%s: got %q, want %q", c.dest, got, c.want)
+		}
+	}
+}

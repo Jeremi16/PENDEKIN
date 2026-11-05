@@ -294,7 +294,7 @@ func (h *Handler) Redirect(w http.ResponseWriter, r *http.Request) {
 		if l.HasPassword {
 			dest = "" // don't leak a protected destination
 		}
-		renderPage(w, http.StatusOK, page{Title: "Link preview", Message: "This short link leads to:", Dest: dest, Continue: "/" + l.ShortCode + "?go"})
+		renderPage(w, http.StatusOK, h.withChecks(r, page{Title: "Link preview", Message: "This short link leads to:", Dest: dest, Continue: "/" + l.ShortCode + "?go"}))
 		return
 	}
 	if l.hasOG() && IsSocialCrawler(r.UserAgent()) {
@@ -306,11 +306,33 @@ func (h *Handler) Redirect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if l.ConfirmRedirect && !r.URL.Query().Has("go") {
-		renderPage(w, http.StatusOK, page{Title: "Before you continue", Message: "This short link will take you to:", Dest: l.Original, Continue: "/" + l.ShortCode + "?go"})
+		renderPage(w, http.StatusOK, h.withChecks(r, page{Title: "Before you continue", Message: "This short link will take you to:", Dest: l.Original, Continue: "/" + l.ShortCode + "?go"}))
 		return
 	}
 	h.recordClick(r, l)
 	http.Redirect(w, r, l.Original, http.StatusFound)
+}
+
+// withChecks fills the destination checklist. The Safe Browsing line is skipped
+// when no key is configured, since nothing would have been checked.
+func (h *Handler) withChecks(r *http.Request, p page) page {
+	if p.Dest == "" {
+		return p
+	}
+	p.Checks = destChecks(p.Dest, p.Token != "")
+	if h.Cfg.SafeBrowsingKey == "" {
+		return p
+	}
+	switch unsafe, err := CheckSafeBrowsing(r.Context(), h.Cfg.SafeBrowsingKey, p.Dest); {
+	case err != nil:
+		log.Printf("[WARN] safe browsing: %v", err)
+		p.Checks = append(p.Checks, check{"Could not check Google's unsafe list", false})
+	case unsafe:
+		p.Checks = append(p.Checks, check{"Flagged as unsafe by Google", false})
+	default:
+		p.Checks = append(p.Checks, check{"Not on Google's unsafe list", true})
+	}
+	return p
 }
 
 // Unlock handles the password form POSTed to /{code}.
@@ -330,7 +352,7 @@ func (h *Handler) Unlock(w http.ResponseWriter, r *http.Request) {
 		if l.HasPassword {
 			p.Token = newUnlockToken(l, now)
 		}
-		renderPage(w, http.StatusOK, p)
+		renderPage(w, http.StatusOK, h.withChecks(r, p))
 	default:
 		// 303 so the browser follows with GET and doesn't resubmit the form.
 		h.recordClick(r, l)
