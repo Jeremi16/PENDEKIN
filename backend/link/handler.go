@@ -404,7 +404,7 @@ func internalError(w http.ResponseWriter, op string, err error) {
 	log.Printf("[ERROR] %s: %v", op, err)
 	var connErr *pgconn.ConnectError
 	if errors.As(err, &connErr) {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]interface{}{"error": "Database unavailable — please try again later"})
+		writeJSON(w, http.StatusServiceUnavailable, map[string]interface{}{"error": "Database unavailable. Please try again later"})
 		return
 	}
 	writeJSON(w, 500, map[string]interface{}{"error": "Internal server error"})

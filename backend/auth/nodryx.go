@@ -182,7 +182,7 @@ func (n *Nodryx) Callback(w http.ResponseWriter, r *http.Request) {
 		`DELETE FROM oauth_flows WHERE state = $1 AND expires_at > NOW() RETURNING code_verifier, redirect_to`,
 		state).Scan(&verifier, &redirectTo)
 	if errors.Is(err, pgx.ErrNoRows) {
-		n.errorPage(w, r, http.StatusBadRequest, "Login session expired", "This login attempt is no longer valid — it may have expired or already been used. Please log in again.")
+		n.errorPage(w, r, http.StatusBadRequest, "Login session expired", "This login attempt is no longer valid. It may have expired or already been used. Please log in again.")
 		return
 	}
 	if err != nil {
@@ -197,7 +197,7 @@ func (n *Nodryx) Callback(w http.ResponseWriter, r *http.Request) {
 		if errors.As(err, &oe) {
 			// The code is single-use: never retry, start a fresh authorize.
 			log.Printf("[WARN] nodryx token exchange: %s", oe.Code)
-			n.errorPage(w, r, http.StatusBadRequest, "Login failed", "Nodryx rejected this login attempt ("+oe.Code+"). The code may have expired or already been used — please log in again.")
+			n.errorPage(w, r, http.StatusBadRequest, "Login failed", "Nodryx rejected this login attempt ("+oe.Code+"). The code may have expired or already been used. Please log in again.")
 			return
 		}
 		log.Printf("[ERROR] nodryx token exchange: %v", err)
@@ -260,7 +260,7 @@ func (n *Nodryx) Verify(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		var oe *oauthError
 		if errors.As(err, &oe) && oe.Code == "invalid_grant" {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Session expired — please log in again"})
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "Session expired. Please log in again"})
 			return
 		}
 		log.Printf("[WARN] nodryx verify: %v", err)

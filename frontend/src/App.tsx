@@ -171,7 +171,7 @@ export default function App() {
       setPanel("none");
     } catch (err: any) {
       setError(
-        err?.response?.status === 429 ? "Rate limit reached — please wait before shortening again." : formatApiError(err, "Failed to create link")
+        err?.response?.status === 429 ? "Rate limit reached. Please wait before shortening again." : formatApiError(err, "Failed to create link")
       );
     } finally {
       setSubmitting(false);
@@ -198,7 +198,7 @@ export default function App() {
       setStatsData(data.link);
     } catch (err: any) {
       setStatsData(null);
-      setError(formatApiError(err, "Not found — stats are only visible to the link's creator"));
+      setError(formatApiError(err, "Not found. Stats are only visible to the link's creator"));
     }
   }
 
@@ -398,7 +398,7 @@ export default function App() {
 
           {account && shortUrl && (
             <p className="mt-2 px-2 text-xs text-neutral-500">
-              Saved to your account — manage it in the <a href="#/dashboard" className="text-neutral-300 underline-offset-2 hover:underline">dashboard</a>.
+              Saved to your account. Manage it in the <a href="#/dashboard" className="text-neutral-300 underline-offset-2 hover:underline">dashboard</a>.
             </p>
           )}
 
