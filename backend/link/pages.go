@@ -34,9 +34,9 @@ h1{font-size:24px;font-weight:500;letter-spacing:-.02em;margin:8px 0 4px}
 p.m{color:#737373;font-size:14px;margin:0 0 20px}
 input{width:100%;border:1px solid #262626;background:#171717;color:#f5f5f5;border-radius:999px;padding:12px 18px;font:inherit;font-size:14px;outline:none}
 input:focus{border-color:#525252}
-button,a.b{display:block;width:100%;margin-top:12px;border:0;border-radius:999px;background:#fff;color:#000;padding:12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-align:center;text-decoration:none}
+button,a.b{display:block;width:100%;margin-top:20px;border:0;border-radius:999px;background:#fff;color:#000;padding:12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-align:center;text-decoration:none}
 button:hover,a.b:hover{background:#e5e5e5}
-.d{word-break:break-all;border:1px solid #262626;background:#171717;border-radius:16px;padding:12px 14px;font-size:13px;color:#d4d4d4;margin:0 0 4px}
+.d{word-break:break-all;border:1px solid #262626;background:#171717;border-radius:16px;padding:12px 14px;font-size:13px;color:#d4d4d4;margin:0}
 .e{margin:12px 0 0;border:1px solid rgba(127,29,29,.6);background:rgba(69,10,10,.4);color:#fca5a5;border-radius:16px;padding:10px 14px;font-size:14px}
 </style></head><body>
 <main class="card">
