@@ -4,7 +4,6 @@ import "html/template"
 
 // scene is the illustration and small print shown beside a visitor page.
 type scene struct {
-	Kicker  string
 	Caption string
 	Art     template.HTML
 }
@@ -78,14 +77,14 @@ const artSnapped = `<svg viewBox="0 0 520 520" fill="none" aria-hidden="true">
 </svg>`
 
 var scenes = map[string]scene{
-	"Before you continue": {"Destination check", "Look before you leap.", artOpen},
-	"Link preview":        {"Link preview", "No click counted. Just looking.", artOpen},
-	"Protected link":      {"Locked", "Only people with the password get through.", artLock},
-	"Link expired":        {"Time's up", "Every link has its hour. This one's passed.", artHourglass},
-	"Link used up":        {"Limit reached", "This link gave all the clicks it had.", artGauge},
-	"Link inactive":       {"Switched off", "The owner pulled the plug on this one.", artOff},
-	"Unavailable":         {"Back soon", "We're having a moment. Try again shortly.", artOff},
-	"Link not found":      {"Error 404", "This chain doesn't lead anywhere.", artSnapped},
+	"Before you continue": {"Look before you leap.", artOpen},
+	"Link preview":        {"No click counted. Just looking.", artOpen},
+	"Protected link":      {"Only people with the password get through.", artLock},
+	"Link expired":        {"Every link has its hour. This one's passed.", artHourglass},
+	"Link used up":        {"This link gave all the clicks it had.", artGauge},
+	"Link inactive":       {"The owner pulled the plug on this one.", artOff},
+	"Unavailable":         {"We're having a moment. Try again shortly.", artOff},
+	"Link not found":      {"This chain doesn't lead anywhere.", artSnapped},
 }
 
 // Scene returns the illustration for this page; unknown titles get the 404 art.
